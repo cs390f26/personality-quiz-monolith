@@ -23,7 +23,7 @@ As you launch the EC2 instance:
 * Title it `Personality Quiz App` (optional), leave the default Amazon Linux kernel and t3.micro Instance type selected.
 * Under key pair, select `vockey`
 * Enable HTTP and SSH in the security group.
-The `deploy/userdata.sh` script performs this setup on an Amazon Linux 2023 instance. It uses the example `quiz_password` credential from `scripts/setup_db.sql`; this is only appropriate for a disposable test instance with no sensitive data. For a persistent deployment, replace it with a private password in both `scripts/setup_db.sql` and `deploy/userdata.sh` before launch. The app's `.env` file is readable only by `ec2-user`. MySQL-compatible database traffic stays local; do not open port 3306 in the instance's security group.
+The `deploy/userdata.sh` script performs this setup on an Amazon Linux 2023 instance. During deployment it generates a random password, configures the `quiz_app` database account for connections to `127.0.0.1`, and writes the same password to the app's `.env` file. 
 
 In the EC2 launch dialog:
 

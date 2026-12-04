@@ -58,7 +58,7 @@ cp config/example.env .env
 nano .env
 ```
 
-Set `DB_PASSWORD=quiz_password` to match the local MySQL account created in the next step. The remaining database settings are documented in `config/example.env`.
+Set `DB_PASSWORD` to a password you choose for local development. Use the same password for the MySQL account created in the next step. The remaining database settings are documented in `config/example.env`.
 
 
 ## 5. Install and start MySQL
@@ -70,15 +70,25 @@ brew install mysql
 brew services start mysql
 ```
 
-MySQL uses port **3306** by default. Start it using the service controls for your installation if you are not using Homebrew.
-
 Create the database and application account using a **MySQL administrator**. When prompted for a password, enter your MySQL administration password instead of the application password. For a fresh local installation with no root password, press Enter at the prompt. Use the administrator account configured for your installation if it is not `root`:
 
 ```bash
 mysql -u root -p < scripts/setup_db.sql
 ```
 
-The script creates the `personality_quiz` database and the `quiz_app` account with the local development password `quiz_password`.
+The script creates the `personality_quiz` database. Create the application account using the same password as `DB_PASSWORD` in `.env`:
+
+```bash
+mysql -u root -p
+```
+
+At the MySQL prompt, run the following, replacing `your_local_password` with that password:
+
+```sql
+CREATE USER IF NOT EXISTS 'quiz_app'@'127.0.0.1' IDENTIFIED BY 'your_local_password';
+ALTER USER 'quiz_app'@'127.0.0.1' IDENTIFIED BY 'your_local_password';
+GRANT ALL PRIVILEGES ON personality_quiz.* TO 'quiz_app'@'127.0.0.1';
+```
 
 Confirm 
 ```bash

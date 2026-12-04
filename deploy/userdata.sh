@@ -5,8 +5,7 @@
 # Exit on error, undefined variable, or failure in a pipeline.
 set -euo pipefail
 
-# User data runs as root. This fixed credential is only for a disposable test
-# instance; replace it with a private password before any persistent deployment.
+# User data runs as root and generates a unique application database password.
 APP_DIR=/home/ec2-user/personality-quiz-monolith
 
 # Install Git, Python, and the local MySQL-compatible database server.
@@ -36,19 +35,38 @@ runuser -u ec2-user -- bash -e -c '
     .venv/bin/pip install -e .
 '
 
-#configure the MySQL database environment variables
-cat > "$APP_DIR/.env" <<'EOF'
+# Generate a unique password for this instance's application database account.
+PASSWORD=$(openssl rand -hex 16)
+
+# Create the database and application account for TCP connections.
+mysql --protocol=socket --user=root <<SQL
+CREATE DATABASE IF NOT EXISTS personality_quiz;
+
+CREATE USER IF NOT EXISTS 'quiz_app'@'127.0.0.1'
+IDENTIFIED BY '${PASSWORD}';
+
+ALTER USER 'quiz_app'@'127.0.0.1'
+IDENTIFIED BY '${PASSWORD}';
+
+GRANT ALL PRIVILEGES ON personality_quiz.*
+TO 'quiz_app'@'127.0.0.1';
+
+FLUSH PRIVILEGES;
+SQL
+
+# Store the same credential for the application, readable only by its owner.
+(
+    umask 077
+    cat > "$APP_DIR/.env" <<EOF
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_NAME=personality_quiz
 DB_USER=quiz_app
-DB_PASSWORD=quiz_password
+DB_PASSWORD=$PASSWORD
 EOF
+)
 chown ec2-user:ec2-user "$APP_DIR/.env"
 chmod 600 "$APP_DIR/.env"
-
-# Create the database and app account from the repository's SQL setup.
-mysql --protocol=socket --user=root < "$APP_DIR/scripts/setup_db.sql"
 
 # Create the tables and populate them with sample quiz data.
 runuser -u ec2-user -- bash -e -c '
